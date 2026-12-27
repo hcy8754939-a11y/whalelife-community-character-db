@@ -1,6 +1,6 @@
 id: touhou-project
 name: 东方Project
-version: 0.2.0
+version: 0.2.1
 description: 东方Project 人物资料库（原「东方人物库」）：本地收录 177 位官方角色的种族、能力、外貌特征、别名与初登场作品，支持搜索查询、画图提示词参考、增改人物，并可从 THBWiki 增量同步，避免画东方角色时画错人。作为「人物库」的子插件加载，聊天优先查库与是否允许 AI 新增人物由人物库的开关控制。
 apiVersion: "1.0.0"
 depends: [characters, web, tools]
