@@ -94,11 +94,12 @@ plugins/character-db/
 
 - 社区插件（从 GitHub 仓库安装）或手动放到 WhaleLife 的 `plugins/character-db/`（含 `sub/touhou-project/`）。
 - 新插件目录只在 WhaleLife 启动时扫描，装好后需要重启一次 WhaleLife。
-- 叠加在原 `plugins/touhou-db/` 上安装时请先删掉旧的 `touhou-db` 目录，避免两个插件同时提供 `touhou` 服务冲突。
+- 从旧版独立插件 `plugins/touhou-db/` 迁移过来时：先**备份**旧目录里的 `data/characters.json`（自建人物都在里面，官方人物可重新同步），在控制台**停用**旧插件后再删除 `touhou-db` 目录，避免两个插件同时提供 `touhou` 服务冲突。
+- 想保留自建人物：把备份的 `characters.json` 在首次启动「人物库」前放到 `plugins/character-db/sub/touhou-project/data/characters.json`（装好后也可在新页面里手动补录）；不要覆盖随包的 `seed/characters.json`。
 
 ## 更新记录
 
-- **0.1.1**：聊天优先查库新增「自动附【东方人物库参考】」——由子插件通过 `registerContextProvider` 对所有渠道生效（不再依赖 QQ 插件自行拼接）；`character_lookup` 说明扩展为「不只是画画」；README 增加建议的人设规则；设置页「允许 AI 新增人物」关闭说明去掉具体页面名。
+- **0.1.1**：聊天优先查库新增「自动附【东方人物库参考】」——由子插件通过 `registerContextProvider` 对所有渠道生效（不再依赖 QQ 插件自行拼接）；`character_lookup` 说明扩展为「不只是画画」；README 增加建议的人设规则与旧版迁移备份提示；设置页「允许 AI 新增人物」关闭说明去掉具体页面名。
 - **0.1.0**：人物库总插件上线，原「东方人物库」更名为「东方Project」并作为子插件加载；初始人物数据改用随包 `seed/characters.json`（打包器会过滤 `data/`）。
 
 ## 许可
