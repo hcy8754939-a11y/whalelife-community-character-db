@@ -1,0 +1,11 @@
+id: character-db
+name: 人物库
+version: 0.1.0
+description: 人物库总插件：统一收纳各作品的人物资料子库（当前内置「东方Project」），并提供两个开关——聊天时让 AI 先查人物库、查不到再自动联网搜索；是否允许 AI 把新人物写进人物库。
+apiVersion: "1.0.0"
+depends: [web, tools]
+optionalDepends: [search-engine]
+sub: [touhou-project]
+console:
+  groupChildren: true
+repository: https://github.com/hcy8754939-a11y/whalelife-community-character-db

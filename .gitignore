@@ -1,0 +1,8 @@
+# 运行时数据（本地生成的开关配置、同步记录）
+/data/
+/sub/touhou-project/data/meta.json
+node_modules/
+backups/
+.artifacts/
+logs/
+*.log

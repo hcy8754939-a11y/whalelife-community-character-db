@@ -1,0 +1,83 @@
+# 东方Project（character-db/touhou-project）
+
+WhaleLife「人物库」的子插件：本地收录东方Project官方角色资料（来源 THBWiki），供聊天回答、画图前核对标准名/别名/外貌特征；也可以自己往库里增添/修改人物。
+
+- 版本：0.2.0（原独立插件「东方人物库」`touhou-db` 0.1.1，改为人物库子插件后更名）
+- 父插件：[人物库（character-db）](../../README.md)
+- 依赖：`characters`（父插件提供的开关服务）、`web`、`tools`；可选：`search-engine`（联网搜索）
+- 数据来源：[THBWiki（thwiki.cc）](https://thwiki.cc) 的「官方角色列表/角色数据」与各角色词条
+
+> 聊天时是否「优先查人物库、查不到自动联网搜索」，以及是否「允许 AI 新增人物」，都放在父插件「人物库」的设置页里用开关控制；本子插件会随开关变化即时注册或注销对应工具。
+
+## 人物数据
+
+初始数据打包在 `data/characters.json`，共 **177 位**官方角色：
+
+- 138 位带 THBWiki「外貌特征」章节清洗后的全文（发色发型、瞳色、服装、头饰、翅膀/角/尾巴、道具等）
+- 2 位没有外貌章节，退而取「角色介绍」首段
+- 37 位旧作角色（东方灵异传～怪绮谈等）THBWiki 未写外貌，`appearance` 为空，可在页面里自己补
+- 字段：`id / name / nameJa / nameEn / aliases / race / job / ability / epithet / intro / firstAppearance / works / tags / appearance / drawPrompt / note / origin / sourceUrl / wikiRevId`
+- 「蓬莱人形」是音乐专辑不是人物，未收录
+
+每条人物带 THBWiki 的 `wikiRevId`（修订号）；同步时只重新抓取修订号变化的词条。
+
+## 给 AI 用的工具
+
+| 工具 | 注册条件 | 作用 |
+| --- | --- | --- |
+| `character_lookup` | 人物库开关「聊天时优先查人物库」开启 | 聊天查库的统一入口：先查本地人物库（命中直接给资料），本地未收录时自动调用联网搜索（`search-engine` 服务）返回网页结果 |
+| `touhou_find` | 始终注册 | 按名字、别名、外号查人（红白、⑨、芙兰、Flandre…），返回候选、标准名、种族、称号 |
+| `touhou_get` | 始终注册 | 取一位角色的完整设定（含外貌特征全文 / 节选），支持 `detail: "brief"` |
+| `touhou_prompt` | 始终注册 | 画图前取参考：标准名、英文名、种族/能力、外貌特征、现成 `drawPrompt`、拼 prompt 的规则，以及 `promptBase` |
+| `touhou_list` | 始终注册 | 按种族 / 作品 / 标签 / 来源分页列出 |
+| `touhou_add` | 人物库开关「允许 AI 新增人物」开启 | 新增人物（`origin: "user"`，同步不会覆盖或删除） |
+| `touhou_edit` | 始终注册 | 修改已有条目（`draw_prompt`、`note`、`appearance`、`add_aliases`、`add_tags`…） |
+| `touhou_delete` | 始终注册 | 删除人物，需 `confirm: true` |
+
+`character_lookup` 的流程：
+
+1. 整串按名字 / 别名 / 英文名解析（含唯一模糊命中）→ `source: "local"`；
+2. 整串是有歧义的名字（如「爱丽丝」同时有旧作与「爱丽丝·玛格特洛依德」）→ 返回 `ambiguous: true` 与候选，不联网；
+3. 句子里提到角色（如「画灵梦侵犯早苗」）→ 按 `mentions` 命中返回；
+4. 以上都没有 → 自动调用 `search-engine` 插件的搜索服务联网搜索（25 字以内的短词自动补「角色 设定」，可用 `web_query` 覆盖），返回 `source: "web"`；失败或无结果返回 `source: "none"`。
+
+该工具以「临时工具」注册，联网结果不进入持久存档，只留不含原文的回执。
+
+搜索规则：标准名 / ID / 英文名完全相等 100 分，别名完全相等 90 分，「名字+分隔符」前缀（如「爱丽丝」对「爱丽丝·玛格特洛依德」）88 分，普通前缀 82 分…… 有多个 ≥88 分的强命中时返回「需要确认」和候选，不替用户瞎猜。
+
+## 对外服务
+
+`ctx.provide("touhou", { find, get, list, identify, mentions, stats, version })` 现在由父插件「人物库」统一对外提供（父插件读取本子插件数据目录的只读副本，每 5 秒跟进文件变化）。其中 `identify(text, limit)` 会从描述文本里提取发色/发型/服装/配饰/种族/道具等特征，按 IDF 对全部人物的外貌文本打分，返回最像的若干候选（QQ 插件识图时先用它初筛，再让千问4 看候选核对，避免认错人）；`mentions(text, limit)` 用于 QQ 群聊/私聊提到东方角色时自动附上简短设定参考。
+
+## 页面
+
+- 地址：`/plugins/character-db/touhou-project/`（控制台「插件设置」里位于「人物库」分组下的「东方Project」；设置入口 `/plugins/character-db/touhou-project/settings`）
+- 功能：搜索（名字/别名/英文名）、按种族/来源筛选、左侧列表 + 右侧详情（设定、外貌特征、画图 prompt、备注）、新增/编辑/删除人物
+- **同步 THBWiki**：增量同步，只抓修订号变化的人物，约 20 秒（无变化时）；**全量重抓**会重抓全部 178 页，约 2 分钟
+- 同步时：THBWiki 字段（名字、别名并集、种族、能力、外貌等）刷新；`drawPrompt`、`note`、`tags`、用户加的别名 保留
+
+## 接口（Web API）
+
+GET（`ctx.web.page` 注册）：`/api/state`、`/api/list?q=&race=&origin=&tag=&work=&offset=&limit=`、`/api/get?id=`、`/api/sync/status`
+
+POST（`ctx.web.api` 注册）：`/api/save`（新建或 `originalId` 编辑）、`/api/delete`、`/api/sync`（`{force?}` 后台启动，用 `/api/sync/status` 轮询）
+
+## 文件
+
+```
+plugins/character-db/sub/touhou-project/
+  plugin.yaml
+  index.ts        入口：页面路由、工具、开关联动
+  lib/types.ts    数据结构
+  lib/store.ts    存储、搜索打分、增删改、mentions/identify
+  lib/wiki.ts     THBWiki 抓取/HTML 清洗/增量同步
+  views/page.html 人物库页面（单文件，内联样式与脚本）
+  data/characters.json  人物库
+  data/meta.json         同步记录（首次同步后生成，不入库）
+```
+
+## 备注
+
+- 子插件随父插件「人物库」一起加载；新增插件目录后需要重启一次 WhaleLife。
+- THBWiki 偶尔抽风/不可达时同步会失败并记在 `meta.json` 的 `lastSync.failed`，已有人物数据不受影响。
+- 「允许 AI 新增人物」关闭后，`touhou_add` 对模型不可见，工具里「未找到」的提示也会改为请用户手动添加。

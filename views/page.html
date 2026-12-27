@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>人物库 · WhaleLife</title>
+    <style>
+      :root {
+        --bg: #f5f4f1;
+        --panel: #ffffff;
+        --panel-2: #faf9f7;
+        --text: #1f2328;
+        --muted: #6b7280;
+        --line: #e4e2dd;
+        --accent: #c0394f;
+        --accent-soft: #fbecef;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 8px 24px rgba(20, 20, 20, 0.06);
+        --radius: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16181c;
+          --panel: #1f2227;
+          --panel-2: #24282e;
+          --text: #e6e8eb;
+          --muted: #9aa1ab;
+          --line: #333840;
+          --accent: #f06a80;
+          --accent-soft: #3a2329;
+          --ok: #6bd39b;
+          --warn: #e0b25c;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.25);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.6 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      a { color: var(--accent); }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 22px 22px 48px; }
+      header.top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; margin-bottom: 14px; }
+      .brand { min-width: 240px; }
+      .eyebrow { margin: 0 0 2px; font-size: 11px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+      h1 { margin: 0; font-size: 24px; letter-spacing: 0.02em; }
+      .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 12.5px;
+      }
+      .chip b { color: var(--text); font-weight: 600; }
+      .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+      .dot.ok { background: var(--ok); }
+      .dot.warn { background: var(--warn); }
+
+      .panel {
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .card {
+        display: flex; gap: 16px; align-items: flex-start; padding: 16px 18px;
+      }
+      .card + .card { border-top: 1px solid var(--line); }
+      .card .body { flex: 1 1 auto; min-width: 0; }
+      .card h2 { margin: 0 0 4px; font-size: 15.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .card p { margin: 0; color: var(--muted); font-size: 13px; }
+      .card p + p { margin-top: 4px; }
+      .tag {
+        font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 999px;
+        background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; white-space: nowrap;
+      }
+      .tag.off { background: transparent; color: var(--muted); border-color: var(--line); }
+
+      .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: 0 0 auto; margin-top: 2px; }
+      .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+      .switch .slider {
+        position: absolute; inset: 0; border-radius: 999px; cursor: pointer;
+        background: var(--line); transition: background 0.16s ease;
+      }
+      .switch .slider::before {
+        content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%;
+        background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.16s ease;
+      }
+      .switch input:checked + .slider { background: var(--accent); }
+      .switch input:checked + .slider::before { transform: translateX(20px); }
+      .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .switch input:disabled + .slider { opacity: 0.5; cursor: default; }
+
+      .foot { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .msg { font-size: 12.5px; color: var(--muted); min-height: 20px; }
+      .msg.err { color: var(--accent); }
+      .btn {
+        border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 6px 12px;
+        display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; font-size: 13px;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .section-title { margin: 22px 0 8px; font-size: 13px; color: var(--muted); letter-spacing: 0.04em; }
+      .lib { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 18px; }
+      .lib .name { font-weight: 600; font-size: 14.5px; }
+      .lib .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+      code { font-family: "Cascadia Code", Consolas, "SFMono-Regular", monospace; font-size: 12px; }
+      .hint { margin-top: 14px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <p class="eyebrow">Character Library</p>
+          <h1>人物库</h1>
+          <p class="sub">统一收纳各作品的人物资料子库；当前内置子插件「东方Project」。</p>
+        </div>
+      </header>
+
+      <div class="chips" id="chips">
+        <span class="chip"><span class="dot" id="dotState"></span><span id="chipState">正在读取设置…</span></span>
+        <span class="chip">联网搜索 <b id="chipSearch">…</b></span>
+        <span class="chip">子库 <b id="chipLib">东方Project</b></span>
+      </div>
+
+      <section class="panel" aria-label="开关">
+        <div class="card">
+          <div class="body">
+            <h2>聊天时优先查人物库 <span class="tag" id="tagChat">—</span></h2>
+            <p>开启后，AI 在聊天里被问到任何角色 / 人物（是谁、设定、外貌、出处等），会先调用人物库查询：<b>本地人物库查到就直接用库里的资料回答</b>；<b>库里没有收录时才自动联网搜索</b>，不需要 AI 先上网搜。</p>
+            <p>关闭后，聊天中不会优先查人物库，也不会外挂联网查询；画图、识图等专用工具仍可按需使用人物库。</p>
+          </div>
+          <label class="switch" title="聊天时优先查人物库">
+            <input type="checkbox" id="swChatFirst" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="card">
+          <div class="body">
+            <h2>允许 AI 新增人物 <span class="tag" id="tagAdd">—</span></h2>
+            <p>开启后，AI 可以调用新增人物工具，把库里没有收录的人物资料写进人物库（标记为 AI / 用户自建，THBWiki 同步不会覆盖或删除）。</p>
+            <p>关闭后，AI 不能新增人物；你仍然可以在「东方Project」页面里手动添加。</p>
+          </div>
+          <label class="switch" title="允许 AI 新增人物">
+            <input type="checkbox" id="swAllowAiAdd" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <div class="foot">
+        <span class="msg" id="msg"></span>
+      </div>
+
+      <h3 class="section-title">子插件 / 人物资料库</h3>
+      <section class="panel">
+        <div class="lib">
+          <div>
+            <div class="name">东方Project <span class="tag" id="tagLib" style="margin-left: 4px;">读取中…</span></div>
+            <div class="meta" id="libMeta">正在读取人物库状态…</div>
+          </div>
+          <a class="btn" href="/plugins/character-db/touhou-project/" target="_blank" rel="noopener">打开人物库页面 ↗</a>
+        </div>
+      </section>
+
+      <p class="hint">
+        开关于保存后立即生效，不用重启。人物库查询工具名为 <code>character_lookup</code>（仅在「聊天时优先查人物库」开启时出现），
+        新增人物工具名为 <code>touhou_add</code>（仅在「允许 AI 新增人物」开启时出现）。开关保存在 <code>plugins/character-db/data/config.json</code>。
+      </p>
+    </div>
+
+    <script>
+      const BASE = "/plugins/character-db";
+      const $ = (id) => document.getElementById(id);
+      const swChat = $("swChatFirst");
+      const swAdd = $("swAllowAiAdd");
+      let state = { config: { chatFirst: true, allowAiAdd: true }, revision: 0, searchEngine: false, library: { base: BASE + "/touhou-project" } };
+      let saving = false;
+
+      function say(text, isError) {
+        const el = $("msg");
+        el.textContent = text || "";
+        el.className = "msg" + (isError ? " err" : "");
+      }
+
+      function paint() {
+        const c = state.config || {};
+        swChat.checked = !!c.chatFirst;
+        swAdd.checked = !!c.allowAiAdd;
+        $("tagChat").textContent = c.chatFirst ? "已开启" : "已关闭";
+        $("tagChat").className = "tag" + (c.chatFirst ? "" : " off");
+        $("tagAdd").textContent = c.allowAiAdd ? "已开启" : "已关闭";
+        $("tagAdd").className = "tag" + (c.allowAiAdd ? "" : " off");
+        $("dotState").className = "dot " + (state.ok === false ? "warn" : "ok");
+        $("chipState").textContent = state.ok === false ? "设置读取失败" : "插件运行中";
+        $("chipSearch").textContent = state.searchEngine ? "可用" : "不可用";
+      }
+
+      async function loadState() {
+        const res = await fetch(BASE + "/api/state", { cache: "no-store" });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || ("HTTP " + res.status));
+        state = json;
+        paint();
+      }
+
+      async function save(patch) {
+        if (saving) return;
+        saving = true;
+        swChat.disabled = swAdd.disabled = true;
+        say("保存中…");
+        try {
+          const res = await fetch(BASE + "/api/config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...patch, revision: state.revision }),
+          });
+          const json = await res.json();
+          if (res.status === 409 && json.config) {
+            state = { ...state, config: json.config, revision: json.revision };
+            paint();
+            say("设置刚在别处被修改，已刷新为最新值，请再点一次。", true);
+            return;
+          }
+          if (!res.ok || !json.ok) throw new Error(json.error || ("HTTP " + res.status));
+          state = json;
+          paint();
+          say("已保存，立即生效。");
+        } catch (error) {
+          say("保存失败：" + (error && error.message ? error.message : String(error)), true);
+          try { await loadState(); } catch (_) {}
+        } finally {
+          saving = false;
+          swChat.disabled = swAdd.disabled = false;
+        }
+      }
+
+      swChat.addEventListener("change", () => save({ chatFirst: swChat.checked }));
+      swAdd.addEventListener("change", () => save({ allowAiAdd: swAdd.checked }));
+
+      async function loadLibrary() {
+        const base = (state.library && state.library.base) || (BASE + "/touhou-project");
+        try {
+          const res = await fetch(base + "/api/state", { cache: "no-store" });
+          const json = await res.json();
+          if (!res.ok || !json.ok) throw new Error(json.error || ("HTTP " + res.status));
+          const s = json.stats || {};
+          $("tagLib").textContent = "已加载";
+          $("tagLib").className = "tag";
+          $("chipLib").textContent = "东方Project · " + (s.total ?? 0) + " 人";
+          const last = s.lastSync && s.lastSync.at ? new Date(s.lastSync.at).toLocaleString() : "";
+          $("libMeta").textContent =
+            "收录 " + (s.total ?? 0) + " 位人物（THBWiki 官方 " + (s.wiki ?? 0) + " · 自建 " + (s.user ?? 0) + "），" +
+            (s.withAppearance ?? 0) + " 位有外貌特征" + (last ? "；上次同步 " + last : "；尚未同步过 THBWiki");
+        } catch (error) {
+          $("tagLib").textContent = "未加载";
+          $("tagLib").className = "tag off";
+          $("chipLib").textContent = "东方Project";
+          $("libMeta").textContent = "子插件「东方Project」未启用或未就绪（可在上方插件卡片里启用 / 重载）。";
+        }
+      }
+
+      (async () => {
+        try { await loadState(); } catch (error) { say("读取设置失败：" + (error.message || error), true); }
+        await loadLibrary();
+      })();
+    </script>
+  </body>
+</html>

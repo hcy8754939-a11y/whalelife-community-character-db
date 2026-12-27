@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>东方Project · 人物库 · WhaleLife</title>
+    <style>
+      :root {
+        --bg: #f5f4f1;
+        --panel: #ffffff;
+        --panel-2: #faf9f7;
+        --text: #1f2328;
+        --muted: #6b7280;
+        --line: #e4e2dd;
+        --accent: #c0394f;
+        --accent-soft: #fbecef;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 8px 24px rgba(20, 20, 20, 0.06);
+        --radius: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16181c;
+          --panel: #1f2227;
+          --panel-2: #24282e;
+          --text: #e6e8eb;
+          --muted: #9aa1ab;
+          --line: #333840;
+          --accent: #f06a80;
+          --accent-soft: #3a2329;
+          --ok: #6bd39b;
+          --warn: #e0b25c;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.25);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.6 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      a { color: var(--accent); }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 22px 48px; }
+
+      /* 头部 */
+      header.top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; margin-bottom: 14px; }
+      .brand { min-width: 240px; }
+      .eyebrow { margin: 0 0 2px; font-size: 11px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+      h1 { margin: 0; font-size: 24px; letter-spacing: 0.02em; }
+      .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+      .spacer { flex: 1 1 auto; }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .btn {
+        border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 13px;
+        display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .btn.primary:hover { filter: brightness(1.06); }
+      .btn.ghost { background: transparent; }
+      .btn.small { padding: 4px 9px; font-size: 12.5px; border-radius: 8px; }
+      .btn.danger { color: var(--accent); }
+      .btn[disabled] { opacity: 0.55; cursor: default; }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+      .stat {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px;
+        font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: baseline;
+      }
+      .stat b { color: var(--text); font-size: 14px; }
+
+      /* 同步进度 */
+      #syncBox {
+        display: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 10px 14px; margin-bottom: 14px; box-shadow: var(--shadow);
+      }
+      #syncBox.show { display: block; }
+      .sync-head { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+      .sync-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+      #syncBox.done .dot { background: var(--ok); }
+      #syncBox.error .dot { background: var(--warn); }
+      #syncText { flex: 1 1 auto; color: var(--muted); }
+      #syncText b { color: var(--text); font-weight: 600; }
+      .bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+      .bar > i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width 0.3s ease; }
+
+      /* 工具栏 */
+      .toolbar {
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px;
+      }
+      .search {
+        flex: 1 1 300px; display: flex; align-items: center; gap: 8px; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 10px; padding: 0 12px;
+      }
+      .search:focus-within { border-color: var(--accent); }
+      .search input { flex: 1; border: 0; outline: 0; background: transparent; padding: 9px 0; }
+      select.pick {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; outline: 0;
+      }
+      select.pick:focus { border-color: var(--accent); }
+
+      /* 主布局 */
+      .grid { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+      @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+      .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+      .list-head { padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
+      #list { max-height: calc(100vh - 250px); min-height: 300px; overflow: auto; padding: 6px; }
+      .item {
+        display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+        border-radius: 10px; padding: 8px 10px; margin-bottom: 2px;
+      }
+      .item:hover { background: var(--panel-2); }
+      .item.active { background: var(--accent-soft); border-color: var(--accent); }
+      .item .row1 { display: flex; align-items: center; gap: 6px; }
+      .item .nm { font-weight: 600; font-size: 14.5px; }
+      .item .ja { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .item .row2 { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+      .tag { display: inline-block; font-size: 11.5px; line-height: 1.5; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+      .tag.acc { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+      .tag.user { color: var(--ok); border-color: var(--ok); background: transparent; }
+      .more { display: flex; justify-content: center; padding: 8px; }
+      .empty { padding: 34px 16px; text-align: center; color: var(--muted); }
+
+      /* 详情 */
+      .detail { padding: 18px 20px 22px; min-height: 420px; }
+      .detail.empty { display: flex; align-items: center; justify-content: center; }
+      .d-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+      .d-title h2 { margin: 0; font-size: 22px; }
+      .d-title .latin { color: var(--muted); font-size: 13px; }
+      .d-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+      .d-actions { display: flex; gap: 8px; margin-left: auto; }
+      .meta { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 10px; margin: 12px 0 4px; font-size: 13.5px; }
+      .meta dt { color: var(--muted); }
+      .meta dd { margin: 0; word-break: break-word; }
+      .meta dd.aliases { display: flex; flex-wrap: wrap; gap: 5px; }
+      .sec { margin-top: 16px; }
+      .sec h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; display: flex; align-items: center; gap: 8px; }
+      .sec h3 .count { font-weight: 400; font-size: 11.5px; }
+      .prose {
+        white-space: pre-wrap; word-break: break-word; background: var(--panel-2); border: 1px solid var(--line);
+        border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.75; max-height: 340px; overflow: auto;
+      }
+      .prose.prompt { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.8px; }
+      .prose.none { color: var(--muted); font-style: italic; }
+      .note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+      /* 弹窗 */
+      dialog {
+        width: min(760px, calc(100vw - 28px)); max-height: calc(100vh - 40px); border: 1px solid var(--line);
+        border-radius: 14px; background: var(--panel); color: var(--text); padding: 0; box-shadow: var(--shadow);
+      }
+      dialog::backdrop { background: rgba(10, 12, 16, 0.45); }
+      .dlg-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+      .dlg-head h2 { margin: 0; font-size: 16px; }
+      .dlg-body { padding: 14px 18px; overflow: auto; max-height: calc(100vh - 150px); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+      .dlg-body .full { grid-column: 1 / -1; }
+      .field { display: flex; flex-direction: column; gap: 4px; }
+      .field label { font-size: 12px; color: var(--muted); }
+      .field input, .field textarea {
+        border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 7px 10px; outline: 0; width: 100%;
+      }
+      .field textarea { resize: vertical; min-height: 68px; line-height: 1.6; }
+      .field input:focus, .field textarea:focus { border-color: var(--accent); }
+      .field .hint { font-size: 11.5px; color: var(--muted); }
+      .dlg-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+      .dlg-foot .err { margin-right: auto; color: var(--accent); font-size: 12.5px; }
+
+      /* 提示条 */
+      #toast {
+        position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+        background: #22262c; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; transition: all 0.2s ease; z-index: 99;
+        max-width: 80vw;
+      }
+      #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <p class="eyebrow">人物库 · TOUHOU PROJECT</p>
+          <h1>东方Project</h1>
+          <p class="sub">本地收录东方Project官方角色设定与外貌特征 —— 画东方角色前先查库，免得画错；聊天优先查库与 AI 新增人物由「人物库」设置页的开关控制。</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="actions">
+          <button class="btn ghost" id="btnSync" title="只抓取 THBWiki 上有改动的人物（增量同步）">⟳ 同步 THBWiki</button>
+          <button class="btn ghost" id="btnForceSync" title="忽略修订号，重新抓取全部人物">全量重抓</button>
+          <button class="btn primary" id="btnAdd">＋ 新增人物</button>
+        </div>
+      </header>
+
+      <div class="chips" id="stats"></div>
+
+      <div id="syncBox">
+        <div class="sync-head">
+          <span class="dot"></span>
+          <span id="syncText"></span>
+        </div>
+        <div class="bar"><i id="syncBar"></i></div>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <span style="color: var(--muted)">⌕</span>
+          <input id="q" type="search" placeholder="搜名字、别名、外号或英文名：灵梦 / 红白 / ⑨ / Flandre …" autocomplete="off" />
+        </label>
+        <select class="pick" id="race"><option value="">全部种族</option></select>
+        <select class="pick" id="origin">
+          <option value="">全部来源</option>
+          <option value="thwiki">官方同步</option>
+          <option value="user">用户自建</option>
+        </select>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <div class="list-head"><span id="listInfo">加载中…</span><span id="listTip"></span></div>
+          <div id="list"></div>
+        </section>
+        <section class="panel detail empty" id="detail">
+          <div class="empty">从左侧选一位人物查看设定，或直接搜索名字。</div>
+        </section>
+      </div>
+    </div>
+
+    <dialog id="dlg">
+      <form id="dlgForm" method="dialog">
+        <div class="dlg-head">
+          <h2 id="dlgTitle">新增人物</h2>
+          <span class="tag" id="dlgId" style="margin-left: auto"></span>
+        </div>
+        <div class="dlg-body">
+          <div class="field">
+            <label for="f-name">名字 *</label>
+            <input id="f-name" name="name" required maxlength="80" placeholder="如：圣白莲" />
+          </div>
+          <div class="field">
+            <label for="f-id">ID（可选）</label>
+            <input id="f-id" name="id" maxlength="80" placeholder="默认等于名字，创建后不可改" />
+          </div>
+          <div class="field"><label for="f-nameJa">日文名</label><input id="f-nameJa" name="nameJa" maxlength="120" /></div>
+          <div class="field"><label for="f-nameEn">英文名（多个用逗号分隔）</label><input id="f-nameEn" name="nameEn" /></div>
+          <div class="field full"><label for="f-aliases">别名 / 外号（逗号分隔）</label><input id="f-aliases" name="aliases" placeholder="如：白莲、圣姐姐" /></div>
+          <div class="field"><label for="f-race">种族</label><input id="f-race" name="race" maxlength="80" /></div>
+          <div class="field"><label for="f-job">职业 / 身份</label><input id="f-job" name="job" maxlength="80" /></div>
+          <div class="field full"><label for="f-ability">能力</label><input id="f-ability" name="ability" maxlength="600" /></div>
+          <div class="field"><label for="f-epithet">称号</label><input id="f-epithet" name="epithet" maxlength="120" /></div>
+          <div class="field"><label for="f-firstAppearance">初登场作品</label><input id="f-firstAppearance" name="firstAppearance" maxlength="80" /></div>
+          <div class="field full"><label for="f-works">登场作品（逗号分隔）</label><input id="f-works" name="works" /></div>
+          <div class="field full"><label for="f-tags">标签（逗号分隔）</label><input id="f-tags" name="tags" placeholder="如：正作游戏、二次角色" /></div>
+          <div class="field full"><label for="f-intro">一句话简介</label><input id="f-intro" name="intro" maxlength="400" /></div>
+          <div class="field full">
+            <label for="f-appearance">外貌特征（画图依据：发色发型、瞳色、服装、头饰、标志物…）</label>
+            <textarea id="f-appearance" name="appearance" rows="6"></textarea>
+          </div>
+          <div class="field full">
+            <label for="f-drawPrompt">画图提示词 drawPrompt（英文 tag，逗号分隔，可选）</label>
+            <textarea id="f-drawPrompt" name="drawPrompt" rows="3" placeholder="如：1girl, touhou project, hijiri byakuren, long wavy hair, ..."></textarea>
+            <span class="hint">留空时，AI 会按「外貌特征」自行组织 prompt；填了就优先用它。</span>
+          </div>
+          <div class="field full"><label for="f-note">备注</label><input id="f-note" name="note" maxlength="2000" /></div>
+        </div>
+        <div class="dlg-foot">
+          <span class="err" id="dlgErr"></span>
+          <button type="button" class="btn ghost" id="dlgCancel">取消</button>
+          <button type="button" class="btn primary" id="dlgSave">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast"></div>
+
+    <script>
+      const BASE = "/plugins/character-db/touhou-project";
+      const S = {
+        stats: null,
+        sync: null,
+        items: [],
+        total: 0,
+        offset: 0,
+        selectedId: "",
+        selected: null,
+        editing: null,
+        loadingList: false,
+        pollTimer: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+      function toast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+      }
+
+      async function api(path, options) {
+        const res = await fetch(BASE + path, options);
+        let data = null;
+        try { data = await res.json(); } catch { data = { ok: false, error: "HTTP " + res.status }; }
+        return data;
+      }
+      const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+
+      /* ───────── 状态与列表 ───────── */
+      async function loadState() {
+        const r = await api("/api/state");
+        if (!r || !r.ok) return;
+        S.stats = r.stats;
+        S.sync = r.sync;
+        renderStats();
+        renderRaceOptions();
+        renderSync();
+        if (S.sync && S.sync.running) startPoll();
+      }
+
+      function renderStats() {
+        const s = S.stats;
+        if (!s) return;
+        const last = s.lastSync ? new Date(s.lastSync.at).toLocaleString("zh-CN", { hour12: false }) : "尚未同步";
+        $("stats").innerHTML = [
+          `<span class="stat"><b>${s.total}</b> 位人物</span>`,
+          `<span class="stat">官方同步 <b>${s.wiki}</b></span>`,
+          `<span class="stat">用户自建 <b>${s.user}</b></span>`,
+          `<span class="stat">有外貌描述 <b>${s.withAppearance}</b></span>`,
+          `<span class="stat">已写画图提示 <b>${s.withDrawPrompt}</b></span>`,
+          `<span class="stat" title="${esc(s.source)}">最近同步：<b>${esc(last)}</b></span>`,
+        ].join("");
+      }
+
+      function renderRaceOptions() {
+        const sel = $("race");
+        const cur = sel.value;
+        const races = (S.stats && S.stats.races) || [];
+        sel.innerHTML = `<option value="">全部种族</option>` + races.map((r) => `<option value="${esc(r.name)}">${esc(r.name)}（${r.count}）</option>`).join("");
+        sel.value = cur;
+      }
+
+      function renderSync() {
+        const box = $("syncBox");
+        const s = S.sync;
+        if (!s || (s.phase === "idle" && !s.message)) { box.classList.remove("show"); return; }
+        box.classList.add("show");
+        box.classList.toggle("done", s.phase === "done");
+        box.classList.toggle("error", s.phase === "error");
+        let text = "";
+        if (s.running) {
+          const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+          text = `<b>${s.phase === "list" ? "读取角色列表" : s.phase === "save" ? "保存" : "同步中"}</b> ${s.done}/${s.total} ${pct}% · ${esc(s.title || s.message)}`;
+          $("syncBar").style.width = pct + "%";
+          $("btnSync").disabled = true;
+          $("btnForceSync").disabled = true;
+        } else {
+          text = `${esc(s.message || "")}${s.failed && s.failed.length ? "（失败：" + s.failed.slice(0, 3).map((f) => esc(f.title)).join("、") + "）" : ""}`;
+          $("syncBar").style.width = s.phase === "done" ? "100%" : "0%";
+          $("btnSync").disabled = false;
+          $("btnForceSync").disabled = false;
+        }
+        $("syncText").innerHTML = text;
+      }
+
+      function filters() {
+        const p = new URLSearchParams();
+        const q = $("q").value.trim();
+        if (q) p.set("q", q);
+        if ($("race").value) p.set("race", $("race").value);
+        if ($("origin").value) p.set("origin", $("origin").value);
+        return p;
+      }
+
+      async function loadList(reset = true) {
+        if (S.loadingList) return;
+        S.loadingList = true;
+        if (reset) S.offset = 0;
+        const p = filters();
+        p.set("offset", String(S.offset));
+        p.set("limit", "60");
+        const r = await api("/api/list?" + p.toString());
+        S.loadingList = false;
+        if (!r || !r.ok) { toast("加载列表失败：" + (r && r.error)); return; }
+        if (reset) S.items = r.items; else S.items = S.items.concat(r.items);
+        S.total = r.total;
+        S.offset = S.items.length;
+        renderList();
+      }
+
+      function renderList() {
+        $("listInfo").textContent = `共 ${S.total} 位 · 已显示 ${S.items.length}` + ($("q").value.trim() ? ` · 搜索「${$("q").value.trim()}」` : "");
+        $("listTip").textContent = "";
+        if (!S.items.length) {
+          $("list").innerHTML = `<div class="empty">没有匹配的人物。<br>可以换个短一点的词，或点右上角「＋ 新增人物」自己加。</div>`;
+          return;
+        }
+        const html = S.items.map((c) => {
+          const ja = c.nameEn && c.nameEn.length ? c.nameEn[0] : c.nameJa || "";
+          const tags = [];
+          if (c.race) tags.push(`<span class="tag">${esc(c.race)}</span>`);
+          if (c.origin === "user") tags.push(`<span class="tag user">自建</span>`);
+          if (c.epithet) tags.push(`<span class="tag">${esc(c.epithet)}</span>`);
+          if (c.hasDrawPrompt) tags.push(`<span class="tag acc">有画图提示</span>`);
+          return `<button class="item ${c.id === S.selectedId ? "active" : ""}" data-id="${esc(c.id)}">
+            <div class="row1"><span class="nm">${esc(c.name)}</span><span class="ja">${esc(ja)}</span></div>
+            <div class="row2">${tags.join("")}</div>
+          </button>`;
+        }).join("");
+        const more = S.items.length < S.total ? `<div class="more"><button class="btn small" id="btnMore">加载更多（剩 ${S.total - S.items.length}）</button></div>` : "";
+        $("list").innerHTML = html + more;
+        $("list").querySelectorAll(".item").forEach((el) => el.addEventListener("click", () => selectCharacter(el.dataset.id)));
+        const moreBtn = $("btnMore");
+        if (moreBtn) moreBtn.addEventListener("click", () => loadList(false));
+      }
+
+      /* ───────── 详情 ───────── */
+      async function selectCharacter(id) {
+        S.selectedId = id;
+        renderList();
+        const r = await api("/api/get?id=" + encodeURIComponent(id));
+        if (!r || !r.ok) { toast("读取失败：" + (r && r.error)); return; }
+        S.selected = r.character;
+        renderDetail();
+      }
+
+      function renderDetail() {
+        const c = S.selected;
+        const box = $("detail");
+        if (!c) { box.classList.add("empty"); box.innerHTML = `<div class="empty">从左侧选一位人物查看设定，或直接搜索名字。</div>`; return; }
+        box.classList.remove("empty");
+        const tags = [];
+        if (c.race) tags.push(`<span class="tag">${esc(c.race)}</span>`);
+        tags.push(c.origin === "user" ? `<span class="tag user">用户自建</span>` : `<span class="tag">THBWiki 官方</span>`);
+        if (c.firstAppearance) tags.push(`<span class="tag">初登场：${esc(c.firstAppearance)}</span>`);
+        if (c.officialNote) tags.push(`<span class="tag">${esc(c.officialNote)}</span>`);
+        const srcLabel = { "外貌特征": "THBWiki · 外貌特征", "角色介绍": "THBWiki · 角色介绍（无外貌章节，取介绍首段）", "简介": "仅有一句话简介", "none": "暂无", "user": "用户填写" }[c.appearanceSource] || c.appearanceSource;
+
+        const metaRows = [];
+        if (c.nameEn && c.nameEn.length) metaRows.push(["英文名", esc(c.nameEn.join(" / "))]);
+        if (c.ability) metaRows.push(["能力", esc(c.ability)]);
+        if (c.job) metaRows.push(["职业/身份", esc(c.job)]);
+        if (c.epithet) metaRows.push(["称号", esc(c.epithet)]);
+        if (c.intro) metaRows.push(["简介", esc(c.intro)]);
+        const worksShown = (c.works || []).filter((w) => w !== "主角二人组");
+        if (worksShown.length) metaRows.push(["登场作品", worksShown.map((w) => `<span class="tag">${esc(w)}</span>`).join(" ")]);
+        if (c.tags && c.tags.length) metaRows.push(["标签", c.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")]);
+        if (c.sourceUrl) {
+          let shown = c.sourceUrl;
+          try { shown = decodeURIComponent(c.sourceUrl); } catch { /* 保留原样 */ }
+          metaRows.push(["来源", `<a href="${esc(c.sourceUrl)}" target="_blank" rel="noreferrer">${esc(shown)}</a>`]);
+        }
+
+        box.innerHTML = `
+          <div class="d-title">
+            <h2>${esc(c.name)}</h2>
+            <span class="latin">${esc([c.nameJa, (c.nameEn || []).join(" / ")].filter(Boolean).join(" · "))}</span>
+            <span class="d-actions">
+              <button class="btn small" id="dEdit">编辑</button>
+              <button class="btn small danger" id="dDel">删除</button>
+            </span>
+          </div>
+          <div class="d-tags">${tags.join("")}</div>
+          <dl class="meta">
+            <dt>别名</dt>
+            <dd class="aliases">${(c.aliases || []).length ? c.aliases.map((a) => `<span class="tag acc">${esc(a)}</span>`).join("") : `<span style="color:var(--muted)">（无）</span>`}</dd>
+            ${metaRows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}
+          </dl>
+          <div class="sec">
+            <h3>外貌特征 <span class="count">${esc(srcLabel)} · ${c.appearance ? c.appearance.length + " 字" : "无"}</span></h3>
+            <div class="prose ${c.appearance ? "" : "none"}">${c.appearance ? esc(c.appearance) : "库里暂无这位人物的外貌描述。点「编辑」补充发色发型、瞳色、服装、头饰等特征，之后画她就会照这个来。"}</div>
+          </div>
+          <div class="sec">
+            <h3>画图提示词 drawPrompt</h3>
+            <div class="prose prompt ${c.drawPrompt ? "" : "none"}">${c.drawPrompt ? esc(c.drawPrompt) : "未填写。AI 画图时会根据上面的「外貌特征」自行组织英文 prompt；点「编辑」可以写一条固定的。"}</div>
+          </div>
+          ${c.note ? `<div class="sec"><h3>备注</h3><div class="prose">${esc(c.note)}</div></div>` : ""}
+          <p class="note">ID：${esc(c.id)}${c.updatedAt ? " · 更新于 " + esc(new Date(c.updatedAt).toLocaleString("zh-CN", { hour12: false })) : ""}</p>
+        `;
+        $("dEdit").addEventListener("click", () => openDialog(c));
+        $("dDel").addEventListener("click", () => removeCharacter(c));
+      }
+
+      /* ───────── 新增 / 编辑 ───────── */
+      const FORM_FIELDS = ["name", "id", "nameJa", "nameEn", "aliases", "race", "job", "ability", "epithet", "firstAppearance", "works", "tags", "intro", "appearance", "drawPrompt", "note"];
+      const LIST_FIELDS = new Set(["nameEn", "aliases", "works", "tags"]);
+
+      function openDialog(c) {
+        S.editing = c || null;
+        $("dlgTitle").textContent = c ? "编辑人物" : "新增人物";
+        $("dlgId").textContent = c ? "ID：" + c.id : "自建人物";
+        $("dlgErr").textContent = "";
+        for (const f of FORM_FIELDS) {
+          const el = $("f-" + f);
+          let v = "";
+          if (c) v = Array.isArray(c[f]) ? c[f].join("，") : (c[f] ?? "");
+          el.value = v;
+        }
+        $("f-id").disabled = Boolean(c);
+        $("dlg").showModal();
+        $("f-name").focus();
+      }
+
+      function formPayload() {
+        const out = {};
+        for (const f of FORM_FIELDS) {
+          const raw = $("f-" + f).value.trim();
+          if (f === "id" && S.editing) continue;
+          if (LIST_FIELDS.has(f)) {
+            const arr = raw.split(/[，,、;；\n]/).map((s) => s.trim()).filter(Boolean);
+            if (arr.length || S.editing) out[f] = arr;
+          } else {
+            if (f === "name" || raw || S.editing) out[f] = raw;
+          }
+        }
+        if (S.editing) out.originalId = S.editing.id;
+        return out;
+      }
+
+      async function saveDialog() {
+        const payload = formPayload();
+        if (!payload.name) { $("dlgErr").textContent = "名字不能为空。"; $("f-name").focus(); return; }
+        $("dlgSave").disabled = true;
+        try {
+          const r = await post("/api/save", payload);
+          if (!r || !r.ok) { $("dlgErr").textContent = (r && r.error) || "保存失败"; return; }
+          $("dlg").close();
+          toast(r.created ? "已新增人物：" + r.character.name : "已保存修改");
+          await loadState();
+          await loadList(true);
+          await selectCharacter(r.character.id);
+        } finally {
+          $("dlgSave").disabled = false;
+        }
+      }
+
+      async function removeCharacter(c) {
+        const tip = c.origin === "thwiki"
+          ? `确定删除「${c.name}」吗？\n这是 THBWiki 同步的官方人物，删掉后下次「同步 THBWiki」会重新加回来。`
+          : `确定删除自建人物「${c.name}」吗？此操作不可撤销。`;
+        if (!window.confirm(tip)) return;
+        const r = await post("/api/delete", { id: c.id });
+        if (!r || !r.ok) { toast("删除失败：" + (r && r.error)); return; }
+        toast("已删除：" + c.name + (r.note ? "（" + r.note + "）" : ""));
+        S.selected = null;
+        S.selectedId = "";
+        renderDetail();
+        await loadState();
+        await loadList(true);
+      }
+
+      /* ───────── 同步 ───────── */
+      async function startSync(force) {
+        const tip = force ? "全量重新抓取全部角色页面（约 2 分钟），确定？" : "只抓取 THBWiki 上有改动的人物，开始同步？";
+        if (!window.confirm(tip)) return;
+        const r = await post("/api/sync", { force: !!force });
+        if (!r || !r.ok) { toast("同步启动失败：" + (r && r.error)); return; }
+        S.sync = r.sync;
+        renderSync();
+        startPoll();
+      }
+
+      function startPoll() {
+        if (S.pollTimer) return;
+        S.pollTimer = setInterval(async () => {
+          const r = await api("/api/sync/status");
+          if (!r || !r.ok) return;
+          S.sync = r.sync;
+          renderSync();
+          if (!r.sync.running) {
+            clearInterval(S.pollTimer);
+            S.pollTimer = null;
+            await loadState();
+            await loadList(true);
+            if (S.selectedId) await selectCharacter(S.selectedId);
+            if (r.sync.phase === "done") toast(r.sync.message);
+            else if (r.sync.phase === "error") toast(r.sync.message);
+          }
+        }, 1200);
+      }
+
+      /* ───────── 事件绑定 ───────── */
+      let qTimer = null;
+      $("q").addEventListener("input", () => {
+        clearTimeout(qTimer);
+        qTimer = setTimeout(() => loadList(true), 220);
+      });
+      $("race").addEventListener("change", () => loadList(true));
+      $("origin").addEventListener("change", () => loadList(true));
+      $("btnAdd").addEventListener("click", () => openDialog(null));
+      $("btnSync").addEventListener("click", () => startSync(false));
+      $("btnForceSync").addEventListener("click", () => startSync(true));
+      $("dlgCancel").addEventListener("click", () => $("dlg").close());
+      $("dlgSave").addEventListener("click", saveDialog);
+      $("dlgForm").addEventListener("submit", (e) => { e.preventDefault(); saveDialog(); });
+
+      (async function init() {
+        await loadState();
+        await loadList(true);
+        if (S.sync && S.sync.running) startPoll();
+      })();
+    </script>
+  </body>
+</html>
