@@ -1,6 +1,6 @@
-# 运行时数据（本地生成的开关配置、同步记录）
+# 运行时数据（本地生成的开关配置、人物库运行时副本、同步记录）
 /data/
-/sub/touhou-project/data/meta.json
+/sub/touhou-project/data/
 node_modules/
 backups/
 .artifacts/

@@ -27,7 +27,7 @@ WhaleLife 插件：人物资料库总插件，负责收纳各作品的人物子�
 - 父插件 `apply` 时读取配置，通过 `ctx.provide("characters", { version, config, subscribe, searchAvailable })` 把开关提供给子插件；保存时先写盘再通知所有订阅者。
 - 子插件「东方Project」启动时读取 `characters.config()` 决定注册哪些工具，并通过 `characters.subscribe()` 跟随开关变化即时注册 / 注销 `character_lookup` 与 `touhou_add`。
 - `character_lookup` 由子插件实现（它持有本地人物库）：调用子插件 `lib/store.ts` 的 `resolve / mentions` 查本地库；本地未收录时通过可选服务 `search-engine` 的 `search()` 联网搜索，返回统一结果。该工具以临时工具注册（联网结果只留不含原文的回执）。
-- 为了兼容 QQ 插件（群聊/私聊提到东方角色时自动附参考、识图初筛），父插件在自身进程里加载一份东方Project数据的只读副本（复用子插件的 `lib/store.ts`，每 5 秒检查 `characters.json` 是否更新），对外提供原来的 `touhou` 服务（`find / identify / mentions / get / list / stats`）。子插件负责增删改与 THBWiki 同步。
+- 为了兼容 QQ 插件（群聊/私聊提到东方角色时自动附参考、识图初筛），父插件在自身进程里加载一份东方Project数据的只读副本（复用子插件的 `lib/store.ts`，每 5 秒检查 `data/characters.json` 是否更新；数据目录尚未生成时用随包的 `seed/characters.json` 初始化），对外提供原来的 `touhou` 服务（`find / identify / mentions / get / list / stats`）。子插件负责增删改与 THBWiki 同步。
 
 ## 服务接口
 
@@ -40,7 +40,7 @@ ctx.provide("characters", {
   searchAvailable(): boolean,
 });
 
-// 父插件提供：兼容原东方人物库的只读查询服务（数据来自子插件 data/characters.json 的只读副本）
+// 父插件提供：兼容原东方人物库的只读查询服务（数据来自子插件 data/characters.json 的只读副本，无运行时数据时用 seed/characters.json）
 ctx.provide("touhou", {
   version: string,
   find(query, limit?),

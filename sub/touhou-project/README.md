@@ -11,7 +11,7 @@ WhaleLife「人物库」的子插件：本地收录东方Project官方角色资�
 
 ## 人物数据
 
-初始数据打包在 `data/characters.json`，共 **177 位**官方角色：
+初始数据随包放在 `seed/characters.json`（共 **177 位**官方角色）；首次加载时自动复制到 `data/characters.json` 作为运行时数据库，之后页面/AI 的增删改与 THBWiki 同步都写在 `data/` 里，升级插件不会覆盖：
 
 - 138 位带 THBWiki「外貌特征」章节清洗后的全文（发色发型、瞳色、服装、头饰、翅膀/角/尾巴、道具等）
 - 2 位没有外貌章节，退而取「角色介绍」首段
@@ -47,7 +47,7 @@ WhaleLife「人物库」的子插件：本地收录东方Project官方角色资�
 
 ## 对外服务
 
-`ctx.provide("touhou", { find, get, list, identify, mentions, stats, version })` 现在由父插件「人物库」统一对外提供（父插件读取本子插件数据目录的只读副本，每 5 秒跟进文件变化）。其中 `identify(text, limit)` 会从描述文本里提取发色/发型/服装/配饰/种族/道具等特征，按 IDF 对全部人物的外貌文本打分，返回最像的若干候选（QQ 插件识图时先用它初筛，再让千问4 看候选核对，避免认错人）；`mentions(text, limit)` 用于 QQ 群聊/私聊提到东方角色时自动附上简短设定参考。
+`ctx.provide("touhou", { find, get, list, identify, mentions, stats, version })` 现在由父插件「人物库」统一对外提供（父插件读取本子插件数据目录的只读副本，数据目录还没生成时用 `seed/characters.json` 初始化，之后每 5 秒跟进文件变化）。其中 `identify(text, limit)` 会从描述文本里提取发色/发型/服装/配饰/种族/道具等特征，按 IDF 对全部人物的外貌文本打分，返回最像的若干候选（QQ 插件识图时先用它初筛，再让千问4 看候选核对，避免认错人）；`mentions(text, limit)` 用于 QQ 群聊/私聊提到东方角色时自动附上简短设定参考。
 
 ## 页面
 
@@ -72,7 +72,8 @@ plugins/character-db/sub/touhou-project/
   lib/store.ts    存储、搜索打分、增删改、mentions/identify
   lib/wiki.ts     THBWiki 抓取/HTML 清洗/增量同步
   views/page.html 人物库页面（单文件，内联样式与脚本）
-  data/characters.json  人物库
+  seed/characters.json  人物库初始数据（随包分发，只读）
+  data/characters.json  运行时人物库（首次加载由 seed 复制，不入库）
   data/meta.json         同步记录（首次同步后生成，不入库）
 ```
 

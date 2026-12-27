@@ -8,6 +8,7 @@
  *  （QQ 群聊/私聊的角色参考与识图初筛依赖它；子插件负责增改与同步，父插件定时跟进文件变化）。
  */
 import type { Context, PluginHandler } from "whalelife";
+import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pageFile = join(here, "views", "page.html");
 const touhouDataDir = join(here, "sub", "touhou-project", "data");
 const touhouDbFile = join(touhouDataDir, "characters.json");
+const touhouSeedFile = join(here, "sub", "touhou-project", "seed", "characters.json");
 
 export type CharactersConfig = {
   /** 聊天时 AI 优先查人物库；库里没有收录时自动联网搜索。 */
@@ -62,20 +64,32 @@ export async function apply(ctx: Context): Promise<void> {
 
   /* ───────────────────────── 东方Project 人物数据（只读副本，供 touhou 服务使用） ───────────────────────── */
 
-  let touhou = new CharacterStore(touhouDataDir);
+  let touhou = new CharacterStore(touhouDataDir, touhouSeedFile);
   let touhouMtime = -1;
   const refreshTouhou = async () => {
     try {
-      const info = await stat(touhouDbFile);
-      if (info.mtimeMs === touhouMtime) return;
-      const fresh = new CharacterStore(touhouDataDir);
+      let mtime = -1;
+      try {
+        mtime = (await stat(touhouDbFile)).mtimeMs;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+      }
+      if (mtime === -1) {
+        // 运行时数据还没生成（子插件尚未首次加载）：用随包种子数据初始化。
+        if (!existsSync(touhouSeedFile)) return;
+        const fresh = new CharacterStore(touhouDataDir, touhouSeedFile);
+        await fresh.load();
+        touhou = fresh;
+        touhouMtime = (await stat(touhouDbFile)).mtimeMs;
+        return;
+      }
+      if (mtime === touhouMtime) return;
+      const fresh = new CharacterStore(touhouDataDir, touhouSeedFile);
       await fresh.load();
       touhou = fresh;
-      touhouMtime = info.mtimeMs;
+      touhouMtime = mtime;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
-        ctx.logger.warn("人物库读取东方Project数据失败", { error: error instanceof Error ? error.message : String(error) });
-      }
+      ctx.logger.warn("人物库读取东方Project数据失败", { error: error instanceof Error ? error.message : String(error) });
     }
   };
   await refreshTouhou();

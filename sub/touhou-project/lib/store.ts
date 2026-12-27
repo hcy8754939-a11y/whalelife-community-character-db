@@ -242,8 +242,12 @@ export class CharacterStore {
   private byId = new Map<string, Character>();
   private mentionCache: { size: number; terms: { term: string; ascii: boolean; base: number; hits: Character[] }[] } | null = null;
 
-  constructor(dir: string) {
+  /** 随包分发的种子数据（如 seed/characters.json）。运行时数据目录里没有数据库时，首次加载会复制过来。 */
+  private readonly seedPath?: string;
+
+  constructor(dir: string, seedPath?: string) {
     this.dir = dir;
+    this.seedPath = seedPath;
   }
 
   private get dbPath(): string {
@@ -256,9 +260,15 @@ export class CharacterStore {
   async load(): Promise<void> {
     await mkdir(this.dir, { recursive: true });
     if (!existsSync(this.dbPath)) {
-      this.db = { version: 1, source: DB_SOURCE, updatedAt: nowIso(), count: 0, characters: [] };
-      this.reindex();
-      return;
+      if (this.seedPath && existsSync(this.seedPath)) {
+        // 首次运行：把随包种子数据复制到运行时数据目录，之后用户增改都在 data/ 里进行。
+        const seedRaw = await readFile(this.seedPath, "utf8");
+        await this.writeAtomic(this.dbPath, seedRaw);
+      } else {
+        this.db = { version: 1, source: DB_SOURCE, updatedAt: nowIso(), count: 0, characters: [] };
+        this.reindex();
+        return;
+      }
     }
     const raw = JSON.parse(await readFile(this.dbPath, "utf8")) as CharacterDb;
     const list = Array.isArray(raw?.characters) ? raw.characters : [];

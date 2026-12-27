@@ -15,6 +15,7 @@ const VERSION = "0.2.0";
 const BASE = "/plugins/character-db/touhou-project";
 const here = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(here, "data");
+const seedFile = join(here, "seed", "characters.json");
 const pageFile = join(here, "views", "page.html");
 
 /** 给模型的画图提示规则（touhou_prompt 返回）。 */
@@ -28,7 +29,7 @@ const DRAW_RULES = [
 ];
 
 export async function apply(ctx: Context): Promise<void> {
-  const store = new CharacterStore(dataDir);
+  const store = new CharacterStore(dataDir, seedFile);
   await store.load();
 
   let syncProgress: SyncProgress = emptyProgress();
